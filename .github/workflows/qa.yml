@@ -2,7 +2,7 @@ name: QA
 
 on:
   push:
-    branches: [main]
+    branches: [qa-revision]
   workflow_dispatch:
 
 permissions:
