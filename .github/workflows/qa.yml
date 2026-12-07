@@ -1,9 +1,5 @@
 name: QA
 
-# Medición de calidad: análisis estático, pruebas unitarias, compilación y seguridad.
-# Primera etapa ("primero se mide"): ningún hallazgo hace fallar la corrida;
-# cada paso de análisis registra su resultado y los reportes se suben como artefacto.
-
 on:
   push:
     branches: [main]
@@ -23,10 +19,10 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Obtener el código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Configurar Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
           cache: npm
@@ -35,40 +31,40 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Preparar carpeta de reportes
-        run: mkdir -p qa-reports
+        run: mkdir -p reporte-revision
 
-      # Complejidad ciclomática: regla "complexity" con umbral 10 (McCabe), como advertencia.
+      # Complejidad ciclomática: con umbral 10 (McCabe), como advertencia
       - name: ESLint (texto)
         id: eslint_txt
         continue-on-error: true
         run: |
-          npx eslint . --rule "complexity: [warn, 10]" --output-file qa-reports/eslint.txt
+          npx eslint . --rule "complexity: [warn, 10]" --output-file reporte-revision/eslint.txt
 
       - name: ESLint (JSON)
         id: eslint_json
         continue-on-error: true
         run: |
-          npx eslint . --rule "complexity: [warn, 10]" --format json --output-file qa-reports/eslint.json
+          npx eslint . --rule "complexity: [warn, 10]" --format json --output-file reporte-revision/eslint.json
 
       - name: TypeScript (tsc --noEmit)
         id: tsc
         continue-on-error: true
-        run: npx tsc --noEmit | tee qa-reports/tsc.txt; exit "${PIPESTATUS[0]}"
+        run: npx tsc --noEmit | tee reporte-revision/tsc.txt; exit "${PIPESTATUS[0]}"
 
       - name: Pruebas unitarias (Vitest)
         id: tests
         continue-on-error: true
-        run: npm test 2>&1 | tee qa-reports/pruebas-unitarias.txt; exit "${PIPESTATUS[0]}"
+        run: npm test 2>&1 | tee reporte-revision/pruebas-unitarias.txt; exit "${PIPESTATUS[0]}"
 
       - name: Compilación (npm run build)
         id: build
         continue-on-error: true
-        run: npm run build 2>&1 | tee qa-reports/build.txt; exit "${PIPESTATUS[0]}"
+        run: npm run build 2>&1 | tee reporte-revision/build.txt; exit "${PIPESTATUS[0]}"
 
       - name: npm audit (JSON)
         id: audit
         continue-on-error: true
-        run: npm audit --json > qa-reports/npm-audit.json
+        run: npm audit --json > reporte-revision/npm-audit.json
 
       - name: Trivy fs (tabla)
         id: trivy_table
@@ -79,8 +75,8 @@ jobs:
           scan-ref: .
           scanners: vuln,secret,misconfig
           format: table
-          output: qa-reports/trivy-fs.txt
-          skip-dirs: node_modules,.next,qa-reports,.git
+          output: reporte-revision/trivy-fs.txt
+          skip-dirs: node_modules,.next,reporte-revision,.git
           exit-code: "0"
 
       - name: Trivy fs (JSON)
@@ -92,8 +88,8 @@ jobs:
           scan-ref: .
           scanners: vuln,secret,misconfig
           format: json
-          output: qa-reports/trivy-fs.json
-          skip-dirs: node_modules,.next,qa-reports,.git
+          output: reporte-revision/trivy-fs.json
+          skip-dirs: node_modules,.next,reporte-revision,.git
           exit-code: "0"
 
       - name: Resumen de resultados por paso
@@ -114,13 +110,13 @@ jobs:
             echo "| Trivy (JSON) | ${{ steps.trivy_json.outcome }} |"
             echo ""
             echo "Commit analizado: ${{ github.sha }}"
-          } | tee qa-reports/resumen.md >> "$GITHUB_STEP_SUMMARY"
+          } | tee reporte-revision/resumen.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Subir reportes como artefacto
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: qa-reports-${{ github.run_number }}
-          path: qa-reports/
+          name: reporte-revision-${{ github.run_number }}
+          path: reporte-revision/
           if-no-files-found: warn
           retention-days: 90
