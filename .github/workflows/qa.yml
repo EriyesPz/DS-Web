@@ -1,8 +1,6 @@
 name: QA
 
 on:
-  push:
-    branches: [qa-revision]
   workflow_dispatch:
 
 permissions:
