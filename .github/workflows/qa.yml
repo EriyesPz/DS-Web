@@ -1,6 +1,6 @@
 name: QA
 
-# Medición de calidad: análisis estático, compilación y seguridad.
+# Medición de calidad: análisis estático, pruebas unitarias, compilación y seguridad.
 # Primera etapa ("primero se mide"): ningún hallazgo hace fallar la corrida;
 # cada paso de análisis registra su resultado y los reportes se suben como artefacto.
 
@@ -55,6 +55,11 @@ jobs:
         continue-on-error: true
         run: npx tsc --noEmit | tee qa-reports/tsc.txt; exit "${PIPESTATUS[0]}"
 
+      - name: Pruebas unitarias (Vitest)
+        id: tests
+        continue-on-error: true
+        run: npm test 2>&1 | tee qa-reports/pruebas-unitarias.txt; exit "${PIPESTATUS[0]}"
+
       - name: Compilación (npm run build)
         id: build
         continue-on-error: true
@@ -102,6 +107,7 @@ jobs:
             echo "| ESLint (texto) | ${{ steps.eslint_txt.outcome }} |"
             echo "| ESLint (JSON) | ${{ steps.eslint_json.outcome }} |"
             echo "| tsc --noEmit | ${{ steps.tsc.outcome }} |"
+            echo "| Pruebas unitarias | ${{ steps.tests.outcome }} |"
             echo "| npm run build | ${{ steps.build.outcome }} |"
             echo "| npm audit | ${{ steps.audit.outcome }} |"
             echo "| Trivy (tabla) | ${{ steps.trivy_table.outcome }} |"
